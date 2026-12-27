@@ -1,0 +1,15 @@
+# Готовые исполняемые файлы и установщик — собираются build.ps1 / build.sh
+*.exe
+*.msi
+installer/FileShareWeb-Setup-*.exe
+
+# Локальные данные при запуске без установки (go run . run)
+/data/
+*.log
+
+# ОС и редакторы
+Thumbs.db
+desktop.ini
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>FileShare Web — панель</title>
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--fg:#1c2230;--muted:#6b7280;--line:#e4e7ec;--acc:#2563eb;--acc-bg:#e8efff;--ok:#16a34a;--ok-bg:#e7f6ec;--warn:#b45309;--warn-bg:#fdf3e2;--bad:#dc2626;--bad-bg:#fdecec;--hov:#f7f9fc}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1216;--card:#181c22;--fg:#e5e8ee;--muted:#8a93a3;--line:#272d36;--acc:#6ea8fe;--acc-bg:#1b2840;--ok:#4ade80;--ok-bg:#15291d;--warn:#fbbf24;--warn-bg:#2b2412;--bad:#f87171;--bad-bg:#2e1717;--hov:#1d222a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+header{display:flex;align-items:center;gap:20px;padding:0 20px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font-weight:600;font-size:16px;padding:14px 0;white-space:nowrap}.brand small{font-weight:400;color:var(--muted);margin-left:8px}
+nav{display:flex;gap:2px;flex-wrap:wrap}
+nav button{background:none;border:0;border-bottom:2px solid transparent;padding:15px 12px 13px;color:var(--muted);font:inherit;cursor:pointer}
+nav button.on{color:var(--fg);border-bottom-color:var(--acc);font-weight:600}
+nav button:hover{color:var(--fg)}
+.sp{flex:1}.hdr-info{color:var(--muted);font-size:12px;white-space:nowrap}
+main{max-width:1400px;margin:0 auto;padding:20px}
+section{display:none}section.on{display:block}
+h2{font-size:15px;margin:22px 0 10px;font-weight:600}h2:first-child{margin-top:0}
+h2 .cnt{color:var(--muted);font-weight:400;margin-left:6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:6px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.kpi b{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}.kpi span{color:var(--muted);font-size:12px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:auto}
+.pad{padding:14px 16px}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:600;white-space:nowrap;background:var(--card);position:sticky;top:0}
+tbody tr:hover{background:var(--hov)}tr:last-child td{border-bottom:0}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nw{white-space:nowrap}.mut{color:var(--muted)}.sm{font-size:12px}
+.path{word-break:break-all}
+.empty{padding:22px;text-align:center;color:var(--muted)}
+.badge{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;font-weight:600;white-space:nowrap}
+.b-dl{background:var(--acc-bg);color:var(--acc)}.b-ok{background:var(--ok-bg);color:var(--ok)}.b-warn{background:var(--warn-bg);color:var(--warn)}.b-bad{background:var(--bad-bg);color:var(--bad)}.b-mut{background:var(--hov);color:var(--muted);border:1px solid var(--line)}.b-play{background:#f3e8ff;color:#7c3aed}
+@media (prefers-color-scheme:dark){.b-play{background:#2a1c40;color:#c4a5ff}}
+.prog{height:6px;background:var(--line);border-radius:3px;overflow:hidden;min-width:120px;margin-top:6px}.prog i{display:block;height:100%;background:var(--acc)}
+button.btn,a.btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line);background:var(--card);color:var(--fg);border-radius:7px;font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+button.btn:hover,a.btn:hover{border-color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+@media (prefers-color-scheme:dark){button.pri{color:#0b1220}}
+button.dng{color:var(--bad)}button.dng:hover{border-color:var(--bad)}
+button.xs{padding:2px 8px;font-size:12px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.filters label,.form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+input,select,textarea{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:7px;background:var(--card);color:var(--fg)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc-bg);border-color:var(--acc)}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px 20px}
+.form .full{grid-column:1/-1}
+.chk{flex-direction:row!important;align-items:center;gap:8px!important;color:var(--fg)!important;font-size:14px!important}
+.hint{font-size:12px;color:var(--muted);margin-top:2px}
+.urls a{display:inline-block;margin:2px 14px 2px 0;color:var(--acc);font-weight:500}
+.alert{padding:10px 14px;border-radius:8px;margin-bottom:14px}.alert.warn{background:var(--warn-bg);color:var(--warn)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media (max-width:900px){.cols{grid-template-columns:1fr}}
+.chart{display:flex;align-items:flex-end;gap:3px;height:160px;padding:14px 16px 6px}
+.chart div{flex:1;background:var(--acc);border-radius:3px 3px 0 0;min-height:1px;position:relative;opacity:.85}
+.chart div:hover{opacity:1}
+.chart-x{display:flex;justify-content:space-between;padding:0 16px 12px;font-size:11px;color:var(--muted)}
+.files{margin:6px 0 0;padding-left:16px;font-size:12px;color:var(--muted)}
+details summary{cursor:pointer;color:var(--acc);font-size:12px}
+.toast{position:fixed;right:20px;bottom:20px;padding:10px 16px;border-radius:8px;background:var(--fg);color:var(--bg);opacity:0;transition:.25s;pointer-events:none;max-width:420px;z-index:20}
+.toast.show{opacity:1}.toast.err{background:var(--bad);color:#fff}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal.on{display:flex}
+.dlg{background:var(--card);border-radius:12px;width:560px;max-width:100%;max-height:80vh;display:flex;flex-direction:column;border:1px solid var(--line)}
+.dlg header{padding:12px 16px;font-weight:600;gap:8px}.dlg .cur{font-family:Consolas,monospace;font-size:12px;color:var(--muted);padding:8px 16px;border-bottom:1px solid var(--line);word-break:break-all}
+.dlg ul{list-style:none;margin:0;padding:6px 0;overflow:auto;flex:1}
+.dlg li{padding:7px 16px;cursor:pointer}.dlg li:hover{background:var(--hov)}
+.dlg footer{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+.usr{font-weight:600;font-size:13px}h3.sub{font-size:13px;margin:22px 0 12px;padding-top:16px;border-top:1px solid var(--line)}
+.acc{display:flex;flex-direction:column;gap:4px}.acc .ul{display:flex;flex-wrap:wrap;gap:4px 12px;padding-left:22px}
+.acc label{display:flex;align-items:center;gap:6px;font-size:13px;cursor:pointer;white-space:nowrap}
+.ip a{color:var(--fg);text-decoration:none;border-bottom:1px dashed var(--muted)}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">FileShare Web<small id="host"></small></div>
+  <nav id="nav">
+    <button data-t="mon" class="on">Мониторинг</button>
+    <button data-t="ses">Подключения</button>
+    <button data-t="log">Журнал</button>
+    <button data-t="sta">Статистика</button>
+    <button data-t="sh">Папки</button>
+    <button data-t="set">Настройки</button>
+  </nav>
+  <div class="sp"></div>
+  <div class="hdr-info" id="uptime"></div>
+</header>
+<main>
+
+<section id="mon" class="on">
+  <div id="nopw" class="alert warn" style="display:none">Пароль администратора не задан — панель доступна только с этого компьютера. Задайте его в «Настройках».</div>
+  <div class="kpis">
+    <div class="kpi"><b id="k-cl">0</b><span>клиентов сейчас</span></div>
+    <div class="kpi"><b id="k-tr">0</b><span>активных загрузок</span></div>
+    <div class="kpi"><b id="k-sp">0</b><span>суммарная скорость</span></div>
+    <div class="kpi"><b id="k-dl">0</b><span>скачиваний / просмотров сегодня</span></div>
+    <div class="kpi"><b id="k-by">0</b><span>передано сегодня</span></div>
+  </div>
+  <div class="box pad urls" style="margin-top:12px"><span class="mut sm">Адреса для пользователей: </span><span id="urls"></span></div>
+
+  <h2>Идёт скачивание и просмотр<span class="cnt" id="c-tr"></span></h2>
+  <div class="box"><table><thead><tr><th>Файл</th><th>Клиент</th><th>Прогресс</th><th class="n">Скорость</th><th class="n">Идёт</th><th></th></tr></thead><tbody id="t-tr"></tbody></table></div>
+
+  <h2>Подключённые клиенты<span class="cnt" id="c-cl"></span></h2>
+  <div class="box"><table><thead><tr><th>IP / компьютер</th><th>Подключился</th><th>Активность</th><th class="n">Запросов</th><th class="n">Скачано файлов</th><th class="n">Передано</th><th>Последнее действие</th><th>Браузер</th><th></th></tr></thead><tbody id="t-cl"></tbody></table></div>
+  <p class="hint">Клиент считается отключившимся после <span id="idle-min">10</span> мин бездействия — тогда сеанс попадает в «Подключения».</p>
+</section>
+
+<section id="ses">
+  <div class="filters">
+    <label>С<input type="date" id="s-from"></label>
+    <label>По<input type="date" id="s-to"></label>
+    <label>IP<input id="s-ip" placeholder="все" size="14"></label>
+    <label>Поиск<input id="s-q" placeholder="имя компьютера, файл…" size="22"></label>
+    <button class="btn pri" id="s-go">Показать</button>
+    <button class="btn" id="s-csv">Экспорт в CSV</button>
+  </div>
+  <div class="box"><table><thead><tr><th>Начало</th><th>Конец</th><th class="n">Длит.</th><th>IP / компьютер</th><th class="n">Запросов</th><th class="n">Файлов</th><th class="n">Передано</th><th>Скачанные файлы</th><th>Браузер</th></tr></thead><tbody id="t-ses"></tbody></table></div>
+  <p class="hint" id="s-note"></p>
+</section>
+
+<section id="log">
+  <div class="filters">
+    <label>С<input type="date" id="l-from"></label>
+    <label>По<input type="date" id="l-to"></label>
+    <label>Тип<select id="l-type"><option value="download">Скачивания</option><option value="play">Просмотр в плеере</option><option value="">Все события</option><option value="browse">Открытие папок</option><option value="denied">Отказ в доступе</option><option value="login">Входы</option><option value="loginfail">Неудачные входы</option><option value="notfound">Не найдено</option></select></label>
+    <label>IP<input id="l-ip" placeholder="все" size="14"></label>
+    <label>Поиск<input id="l-q" placeholder="имя файла, папка…" size="22"></label>
+    <button class="btn pri" id="l-go">Показать</button>
+    <button class="btn" id="l-csv">Экспорт в CSV</button>
+  </div>
+  <div class="box"><table><thead><tr><th>Время</th><th>Событие</th><th>IP / компьютер</th><th>Путь</th><th class="n">Передано</th><th class="n">Размер</th><th class="n">Длит.</th><th class="n">Скорость</th></tr></thead><tbody id="t-log"></tbody></table></div>
+  <p class="hint" id="l-note"></p>
+</section>
+
+<section id="sta">
+  <div class="filters">
+    <label>Период<select id="st-p"><option value="7">7 дней</option><option value="30" selected>30 дней</option><option value="90">90 дней</option><option value="365">год</option></select></label>
+    <button class="btn" id="st-go">Обновить</button>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><b id="st-dl">0</b><span>скачиваний</span></div>
+    <div class="kpi"><b id="st-pl">0</b><span>просмотров в плеере</span></div>
+    <div class="kpi"><b id="st-by">0</b><span>передано</span></div>
+    <div class="kpi"><b id="st-se">0</b><span>подключений</span></div>
+    <div class="kpi"><b id="st-cl">0</b><span>разных IP</span></div>
+  </div>
+  <h2>Передано по дням</h2>
+  <div class="box"><div class="chart" id="st-ch"></div><div class="chart-x" id="st-chx"></div></div>
+  <div class="cols">
+    <div><h2>Популярные файлы <span class="cnt">скачивания и просмотры</span></h2><div class="box"><table><thead><tr><th>Файл</th><th class="n">Раз</th><th class="n">Передано</th></tr></thead><tbody id="st-f"></tbody></table></div></div>
+    <div><h2>Активные клиенты</h2><div class="box"><table><thead><tr><th>IP / компьютер</th><th class="n">Файлов</th><th class="n">Передано</th></tr></thead><tbody id="st-i"></tbody></table></div></div>
+  </div>
+</section>
+
+<section id="sh">
+  <h2>Общие папки (только чтение)</h2>
+  <div class="box"><table><thead><tr><th style="width:20%">Имя в адресе</th><th>Папка на этом компьютере</th><th style="width:26%">Доступ</th><th>Ссылка</th><th></th></tr></thead><tbody id="t-sh"></tbody></table></div>
+  <p style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="sh-add">+ Добавить папку</button><button class="btn pri" id="sh-save">Сохранить</button></p>
+  <p class="hint">Пользователи видят папку под её «именем в адресе». Скрытые и системные файлы не показываются. Изменения вступают в силу сразу после сохранения.</p>
+
+  <h2>Пользователи для закрытых папок</h2>
+  <div class="box"><table><thead><tr><th>Имя</th><th>Комментарий</th><th>Доступные закрытые папки</th><th></th></tr></thead><tbody id="t-us"></tbody></table></div>
+  <div class="box pad" style="margin-top:12px"><div class="filters" style="margin:0">
+    <label>Имя пользователя<input id="u-name" autocomplete="off" size="18"></label>
+    <label>Пароль<input id="u-pass" type="text" autocomplete="off" size="16" placeholder="не менее 4 символов"></label>
+    <label>Комментарий<input id="u-note" size="22" placeholder="например, «бухгалтерия»"></label>
+    <button class="btn pri" id="u-save">Добавить</button><button class="btn" id="u-gen" title="Сгенерировать пароль">🎲</button>
+  </div><p class="hint" style="margin:8px 0 0">Чтобы сменить пароль, нажмите «Изменить» у пользователя, введите новый и сохраните. Пользователи входят через ссылку «Войти» на сайте; менеджеры загрузок, wget/curl и VLC могут передавать имя и пароль стандартным HTTP-входом (Basic). После 8 неудачных попыток вход с IP блокируется на 15 минут.</p></div>
+  <label class="chk" style="margin-top:12px"><input type="checkbox" id="c-hidelocked"> Не показывать закрытые папки на главной странице до входа</label>
+</section>
+
+<section id="set">
+  <h2>Сервер</h2>
+  <div class="box pad"><div class="form">
+    <label>Заголовок страницы<input id="c-title"></label>
+    <label>Порт раздачи файлов<input id="c-port" type="number" min="1" max="65535"></label>
+    <label>Порт панели управления<input id="c-aport" type="number" min="1" max="65535"></label>
+    <label class="chk"><input type="checkbox" id="c-aremote"> Разрешить вход в панель с других компьютеров</label>
+    <label>Хранить историю, дней<input id="c-days" type="number" min="1"></label>
+    <label>Считать клиента отключившимся через, мин<input id="c-idle" type="number" min="1"></label>
+    <label class="full">Разрешённые подсети (пусто — все)<textarea id="c-allow" rows="3" placeholder="192.168.1.0/24&#10;10.10.100.0/24"></textarea><span class="hint">По одной на строку: адрес или подсеть CIDR.</span></label>
+    <label class="full">Заблокированные IP / подсети<textarea id="c-deny" rows="3"></textarea></label>
+    <label class="chk full"><input type="checkbox" id="c-hidden"> Показывать скрытые и системные файлы</label>
+  </div>
+  <h3 class="sub">Воспроизведение видео в браузере</h3>
+  <div class="form">
+    <label class="chk full"><input type="checkbox" id="c-tc"> Перекодировать на лету форматы, которые браузер не воспроизводит (H.265/HEVC, AVI, MPEG-2, звук G.711/AC3/DTS…)</label>
+    <label>Кодировщик<select id="c-enc"><option value="auto">Автоматически (сначала видеокарта)</option><option value="h264_nvenc">NVIDIA (NVENC)</option><option value="h264_qsv">Intel (Quick Sync)</option><option value="h264_amf">AMD (AMF)</option><option value="libx264">Процессор (libx264)</option></select></label>
+    <label>Максимальное разрешение при перекодировании<select id="c-maxh"><option value="720">720p</option><option value="1080">1080p</option><option value="1440">1440p</option><option value="100000">как в исходном файле</option></select></label>
+    <label>Одновременных перекодирований, не более<input id="c-tcmax" type="number" min="1" max="32"></label>
+    <label>Путь к ffmpeg.exe (если не рядом с программой)<input id="c-ffpath" placeholder="автоматически"></label>
+    <div class="full hint" id="tc-info"></div>
+  </div>
+  <p style="margin:16px 0 0"><button class="btn pri" id="c-save">Сохранить настройки</button></p>
+  </div>
+
+  <h2>HTTPS (сертификат Let's Encrypt)</h2>
+  <div class="box pad">
+  <div id="hs-state" style="margin-bottom:14px"></div>
+  <div class="form">
+    <label class="chk full"><input type="checkbox" id="hs-on"> Включить HTTPS — встроенный Caddy получит бесплатный сертификат Let's Encrypt и будет сам его продлевать</label>
+    <label>Доменное имя<input id="hs-domain" placeholder="files.example.ru" autocomplete="off"></label>
+    <label>E-mail для Let's Encrypt (необязательно)<input id="hs-email" type="email" placeholder="admin@example.ru"></label>
+    <label>Порт HTTPS<input id="hs-port" type="number" min="1" max="65535"></label>
+    <label>Порт HTTP (проверка домена и редирект на https)<input id="hs-hport" type="number" min="1" max="65535"></label>
+    <div class="full hint">Что нужно: 1) доменное имя указывает (A-запись) на внешний IP роутера; 2) на роутере проброшены внешние порты <b>443 → <span class="hs-p">443</span></b> и <b>80 → <span class="hs-hp">80</span></b> этого компьютера (не на порт раздачи <span class="hs-pub"></span>!); 3) порты не заняты IIS, Skype и т.п. Правила брандмауэра Windows создаются автоматически. Если провайдер блокирует входящий 80, сертификат всё равно будет получен через 443. Let's Encrypt проверяет домен только через внешние порты 80/443, поэтому снаружи должны быть именно они (внутренние порты можно поменять ниже).</div>
+  </div>
+  <p style="margin:16px 0 0;display:flex;gap:8px"><button class="btn pri" id="hs-save">Сохранить HTTPS</button><button class="btn" id="hs-refresh">Обновить состояние</button></p>
+  <details style="margin-top:14px"><summary class="sm mut">Журнал Caddy</summary><div id="hs-log" class="sm" style="margin-top:8px;max-height:320px;overflow:auto"></div></details>
+  </div>
+
+  <h2>Вход в панель</h2>
+  <div class="box pad"><div class="form">
+    <label>Логин<input id="p-user" autocomplete="username"></label>
+    <label>Новый пароль<input id="p-1" type="password" autocomplete="new-password"></label>
+    <label>Повтор пароля<input id="p-2" type="password" autocomplete="new-password"></label>
+  </div>
+  <p style="margin:16px 0 0"><button class="btn pri" id="p-save">Сменить пароль</button></p>
+  <p class="hint">После смены браузер попросит войти заново.</p>
+  </div>
+  <p class="hint" id="c-info"></p>
+</section>
+</main>
+
+<div class="modal" id="picker"><div class="dlg">
+  <header>Выберите папку</header>
+  <div class="cur" id="pk-cur"></div>
+  <ul id="pk-list"></ul>
+  <footer><button class="btn" id="pk-cancel">Отмена</button><button class="btn pri" id="pk-ok">Выбрать эту папку</button></footer>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtB=n=>{n=+n||0;const u=['Б','КБ','МБ','ГБ','ТБ'];let i=0;while(n>=1024&&i<u.length-1){n/=1024;i++}return (i?n.toFixed(n<10?2:1):n)+' '+u[i]};
+const fmtSp=n=>fmtB(n)+'/с';
+const fmtDur=s=>{s=Math.max(0,Math.round(s));if(s<60)return s+' с';const m=Math.floor(s/60);if(m<60)return m+' мин '+(s%60)+' с';const h=Math.floor(m/60);if(h<24)return h+' ч '+(m%60)+' мин';return Math.floor(h/24)+' д '+(h%24)+' ч'};
+const dt=t=>new Date(t);
+const fmtT=t=>dt(t).toLocaleTimeString('ru-RU');
+const fmtDT=t=>dt(t).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'});
+const fmtAgo=t=>{const s=(Date.now()-dt(t))/1000;return s<5?'сейчас':fmtDur(s)+' назад'};
+const ymd=d=>d.toLocaleDateString('sv-SE');
+function ua(s){if(!s)return '';let b='';
+ if(/Edg\//.test(s))b='Edge';else if(/OPR\/|Opera/.test(s))b='Opera';else if(/YaBrowser/.test(s))b='Яндекс';else if(/Firefox\//.test(s))b='Firefox';else if(/Chrome\//.test(s))b='Chrome';else if(/Safari\//.test(s))b='Safari';
+ else if(/curl|Wget|aria2|PowerShell|python|Go-http|Java|okhttp|BITS|Microsoft-CryptoAPI|WinHttp/i.test(s))b=(s.match(/^[\w.-]+/)||[s])[0];else b=s.slice(0,24);
+ let o='';if(/Windows NT 10/.test(s))o='Windows 10/11';else if(/Windows/.test(s))o='Windows';else if(/Android/.test(s))o='Android';else if(/iPhone|iPad/.test(s))o='iOS';else if(/Mac OS/.test(s))o='macOS';else if(/Linux/.test(s))o='Linux';
+ return `<span title="${esc(s)}">${esc(b)}${o?' · '+o:''}</span>`}
+const who=(ip,host,user)=>`${user?`<div class="usr">👤 ${esc(user)}</div>`:''}<span class="ip"><a href="#" data-ip="${esc(ip)}" title="Показать журнал этого IP">${esc(ip)}</a></span>${host?`<div class="mut sm">${esc(host)}</div>`:''}`;
+function toast(m,err){const t=$('toast');t.textContent=m;t.className='toast show'+(err?' err':'');clearTimeout(toast.h);toast.h=setTimeout(()=>t.className='toast',err?6000:2500)}
+async function api(url,opt={}){opt.headers=Object.assign({'X-Requested-With':'fsw'},opt.headers||{});
+ if(opt.json){opt.method=opt.method||'POST';opt.body=JSON.stringify(opt.json);opt.headers['Content-Type']='application/json'}
+ const r=await fetch(url,opt);let d={};try{d=await r.json()}catch(e){}
+ if(!r.ok)throw new Error(d.error||('Ошибка '+r.status));return d}
+
+// --- вкладки ---
+let tab='mon';
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>show(b.dataset.t));
+function show(t){tab=t;document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ document.querySelectorAll('section').forEach(s=>s.classList.toggle('on',s.id===t));
+ if(t==='ses')loadSes();if(t==='log')loadLog();if(t==='sta')loadStats();if(t==='sh'||t==='set')loadCfg();if(t==='set')loadHttps(true);if(t==='mon')poll();
+ history.replaceState(null,'','#'+t)}
+document.addEventListener('click',e=>{const a=e.target.closest('a[data-ip]');if(!a)return;e.preventDefault();
+ $('l-ip').value=a.dataset.ip;$('l-type').value='';show('log')});
+
+// --- мониторинг ---
+async function poll(){if(tab!=='mon')return;
+ try{const d=await api('/api/status');
+  $('host').textContent=' · '+d.hostname;$('uptime').textContent='v'+d.version+' · работает '+fmtDur((dt(d.now)-dt(d.started))/1000);
+  $('nopw').style.display=d.no_password?'':'none';
+  $('urls').innerHTML=(d.urls||[]).map(u=>`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(u)}</a>`).join('')||'<span class="mut">нет сетевых адресов</span>';
+  const tr=d.transfers||[],cl=d.clients||[];
+  $('k-cl').textContent=cl.length;$('k-tr').textContent=tr.length;$('k-sp').textContent=fmtSp(tr.reduce((s,x)=>s+x.speed,0));
+  $('k-dl').textContent=d.today.downloads+' / '+(d.today.plays||0);$('k-by').textContent=fmtB(d.today.bytes);
+  $('c-tr').textContent=tr.length||'';$('c-cl').textContent=cl.length||'';
+  $('t-tr').innerHTML=tr.length?tr.map(x=>{if(x.play){const pos=x.size?Math.min(100,(x.offset+x.sent)/x.size*100):0;
+    return `<tr><td class="path"><span class="badge b-play">▶ смотрит</span>${x.mode==='transcode'?' <span class="badge b-warn" title="Перекодирование FFmpeg на сервере">перекодирование</span>':x.mode==='remux'?' <span class="badge b-mut" title="Звук/контейнер преобразуются FFmpeg">преобразование</span>':''} <b>${esc(x.path.split('/').pop())}</b><div class="mut sm">${esc(x.share+x.path)}</div></td>
+    <td class="nw">${who(x.ip,x.host,x.user)}</td><td><span class="sm">${x.mode?'с позиции '+fmtDur(x.start_sec)+', отдано '+fmtB(x.sent):'загружено до '+pos.toFixed(0)+'% файла ('+fmtB(x.size)+')'}</span><div class="prog"><i style="width:${pos}%;background:#7c3aed"></i></div><div class="mut sm">потоковое воспроизведение</div></td>
+    <td class="n">${fmtSp(x.speed)}</td><td class="n">${fmtDur((Date.now()-dt(x.start))/1000)}</td>
+    <td class="nw"><button class="btn xs dng" onclick="cancelTr(${x.id})">Прервать</button></td></tr>`}
+    const exp=x.expected||x.size,p=exp?Math.min(100,x.sent/exp*100):0,
+    eta=x.speed>0?fmtDur((exp-x.sent)/x.speed):'—';
+    return `<tr><td class="path"><b>${esc(x.path.split('/').pop())}</b><div class="mut sm">${esc(x.share+x.path)}</div></td>
+    <td class="nw">${who(x.ip,x.host,x.user)}</td>
+    <td><span class="sm">${fmtB(x.sent)} из ${fmtB(exp)} · ${p.toFixed(0)}%${x.ranged?' <span class="badge b-mut" title="Докачка или загрузка частями">частично</span>':''}</span>
+      <div class="prog"><i style="width:${p}%"></i></div><div class="mut sm">осталось ${eta}</div></td>
+    <td class="n">${fmtSp(x.speed)}</td><td class="n">${fmtDur((Date.now()-dt(x.start))/1000)}</td>
+    <td class="nw"><button class="btn xs dng" onclick="cancelTr(${x.id})">Прервать</button></td></tr>`}).join(''):'<tr><td colspan="6" class="empty">Сейчас никто ничего не скачивает</td></tr>';
+  $('t-cl').innerHTML=cl.length?cl.map(c=>`<tr><td class="nw">${who(c.ip,c.host,c.user)}</td><td class="nw">${fmtT(c.first)}<div class="mut sm">${fmtDur((Date.now()-dt(c.first))/1000)}</div></td>
+    <td class="nw">${c.active?'<span class="badge b-ok">скачивает</span>':fmtAgo(c.last)}</td><td class="n">${c.requests}</td><td class="n">${c.downloads}</td><td class="n">${fmtB(c.bytes)}</td>
+    <td class="path sm">${esc(c.last_path)}</td><td class="sm">${ua(c.ua)}</td>
+    <td class="nw"><button class="btn xs dng" onclick="blockIP('${esc(c.ip)}')">Блок</button></td></tr>`).join(''):'<tr><td colspan="9" class="empty">Нет подключённых клиентов</td></tr>';
+ }catch(e){$('uptime').textContent='нет связи с сервером'}
+}
+setInterval(poll,2000);
+async function cancelTr(id){try{await api('/api/cancel?id='+id,{method:'POST'});toast('Передача прервана');poll()}catch(e){toast(e.message,1)}}
+async function blockIP(ip){if(!confirm('Заблокировать '+ip+'? Текущие загрузки будут прерваны. Снять блокировку можно в «Настройках».'))return;
+ try{const r=await api('/api/block?ip='+encodeURIComponent(ip),{method:'POST'});toast(r.ok);cfg=null;poll()}catch(e){toast(e.message,1)}}
+
+// --- даты по умолчанию ---
+const today=new Date(),wk=new Date(Date.now()-6*864e5);
+['s','l'].forEach(p=>{$(p+'-from').value=ymd(wk);$(p+'-to').value=ymd(today)});
+const qs=p=>new URLSearchParams(Object.fromEntries(Object.entries(p).filter(([k,v])=>v!==''&&v!=null))).toString();
+
+// --- подключения ---
+function sesParams(){return {from:$('s-from').value,to:$('s-to').value,ip:$('s-ip').value.trim(),q:$('s-q').value.trim(),kind:'sessions'}}
+async function loadSes(){$('t-ses').innerHTML='<tr><td colspan="9" class="empty">Загрузка…</td></tr>';
+ try{const d=await api('/api/history?'+qs({...sesParams(),limit:1000}));const r=d.rows;
+  $('t-ses').innerHTML=r.length?r.map(s=>`<tr><td class="nw">${fmtDT(s.start)}</td><td class="nw">${fmtT(s.t)}</td><td class="n">${fmtDur((dt(s.t)-dt(s.start))/1000)}</td>
+   <td class="nw">${who(s.ip,s.host,s.user)}</td><td class="n">${s.requests}</td><td class="n">${s.downloads}</td><td class="n">${fmtB(s.bytes)}</td>
+   <td class="sm">${(s.files||[]).length?`<details><summary>${s.files.length} шт.</summary><ul class="files">${s.files.map(f=>`<li class="path">${esc(f)}</li>`).join('')}</ul></details>`:'<span class="mut">—</span>'}</td>
+   <td class="sm">${ua(s.ua)}</td></tr>`).join(''):'<tr><td colspan="9" class="empty">Нет подключений за выбранный период</td></tr>';
+  $('s-note').textContent=r.length>=d.limit?`Показаны последние ${d.limit} записей — уточните фильтр или выгрузите CSV.`:'Текущие подключения появятся здесь после отключения клиента.';
+ }catch(e){toast(e.message,1)}}
+$('s-go').onclick=loadSes;$('s-csv').onclick=()=>location='/api/export?'+qs(sesParams());
+['s-ip','s-q'].forEach(i=>$(i).addEventListener('keydown',e=>e.key==='Enter'&&loadSes()));
+
+// --- журнал ---
+const types={download:['скачивание','b-dl'],play:['▶ просмотр','b-play'],browse:['открыл папку','b-mut'],denied:['отказ','b-bad'],notfound:['не найдено','b-warn'],login:['вход','b-ok'],loginfail:['неудачный вход','b-bad']};
+function logParams(){return {from:$('l-from').value,to:$('l-to').value,ip:$('l-ip').value.trim(),q:$('l-q').value.trim(),type:$('l-type').value,kind:'events'}}
+async function loadLog(){$('t-log').innerHTML='<tr><td colspan="8" class="empty">Загрузка…</td></tr>';
+ try{const d=await api('/api/history?'+qs({...logParams(),limit:1000}));const r=d.rows;
+  $('t-log').innerHTML=r.length?r.map(e=>{const t=types[e.type]||[e.type,'b-mut'];let st='';
+   if(e.type==='play'){st=e.complete?' <span class="badge b-ok">до конца</span>':' <span class="badge b-warn">до '+(e.pos||0)+'%</span>'}
+   if(e.type==='download'){st=e.canceled?' <span class="badge b-bad">прервано админом</span>':e.complete?(e.ranged?' <span class="badge b-ok">часть</span>':' <span class="badge b-ok">полностью</span>'):' <span class="badge b-warn">оборвано</span>'}
+   const sec=(e.dur_ms||0)/1000,isT=e.type==='download'||e.type==='play';
+   return `<tr><td class="nw">${fmtDT(e.t)}</td><td class="nw"><span class="badge ${t[1]}">${t[0]}</span>${st}</td><td class="nw">${who(e.ip,e.host,e.type==="loginfail"?"":e.user)}</td>
+   <td class="path">${e.type==='loginfail'?'имя: «'+esc(e.user||'')+'»':esc((e.share?e.share:'')+(e.path||''))}</td><td class="n">${isT?fmtB(e.bytes):''}</td><td class="n">${e.size?fmtB(e.size):''}</td>
+   <td class="n">${isT?fmtDur(sec):''}</td><td class="n">${e.type==='download'&&sec>0.5?fmtSp(e.bytes/sec):''}</td></tr>`}).join(''):'<tr><td colspan="8" class="empty">Нет событий за выбранный период</td></tr>';
+  $('l-note').textContent=r.length>=d.limit?`Показаны последние ${d.limit} записей — уточните фильтр или выгрузите CSV.`:'';
+ }catch(e){toast(e.message,1)}}
+$('l-go').onclick=loadLog;$('l-csv').onclick=()=>location='/api/export?'+qs(logParams());$('l-type').onchange=loadLog;
+['l-ip','l-q'].forEach(i=>$(i).addEventListener('keydown',e=>e.key==='Enter'&&loadLog()));
+
+// --- статистика ---
+async function loadStats(){const days=+$('st-p').value;
+ try{const d=await api('/api/stats?'+qs({from:ymd(new Date(Date.now()-(days-1)*864e5)),to:ymd(new Date())}));
+  $('st-dl').textContent=d.downloads;$('st-pl').textContent=d.plays||0;$('st-by').textContent=fmtB(d.bytes);$('st-se').textContent=d.sessions;$('st-cl').textContent=d.clients;
+  const ds=d.days||[],mx=Math.max(1,...ds.map(x=>x.bytes));
+  $('st-ch').innerHTML=ds.map(x=>`<div style="height:${x.bytes/mx*100}%" title="${x.day.split('-').reverse().join('.')}: ${fmtB(x.bytes)}, скачиваний ${x.downloads}, просмотров ${x.plays||0}, подключений ${x.sessions}"></div>`).join('');
+  $('st-chx').innerHTML=ds.length?`<span>${ds[0].day.split('-').reverse().join('.')}</span><span>${ds[ds.length-1].day.split('-').reverse().join('.')}</span>`:'';
+  $('st-f').innerHTML=(d.top_files||[]).map(f=>`<tr><td class="path">${esc(f.key)}</td><td class="n">${f.count}</td><td class="n">${fmtB(f.bytes)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Нет данных</td></tr>';
+  $('st-i').innerHTML=(d.top_ips||[]).map(f=>`<tr><td>${who(f.key,f.host)}</td><td class="n">${f.count}</td><td class="n">${fmtB(f.bytes)}</td></tr>`).join('')||'<tr><td colspan="3" class="empty">Нет данных</td></tr>';
+ }catch(e){toast(e.message,1)}}
+$('st-go').onclick=loadStats;$('st-p').onchange=loadStats;
+
+// --- настройки и папки ---
+let cfg=null,shares=[],users=[],pubPort='';
+async function loadCfg(force){if(cfg&&!force){render();return}
+ try{const d=await api('/api/config');cfg=d.config;users=cfg.users||[];tcInfo(d.transcode);shares=cfg.shares.map(s=>({...s,users:[...(s.users||[])]}));$('c-info').textContent='Настройки и журналы хранятся в '+d.data_dir;render()}catch(e){toast(e.message,1)}}
+const portOf=a=>a.slice(a.lastIndexOf(':')+1);
+const hostOf=a=>a.slice(0,a.lastIndexOf(':')).replace(/^\[|\]$/g,'');
+function render(){
+ pubPort=portOf(cfg.public_addr);
+ $('c-title').value=cfg.title;$('c-port').value=pubPort;$('c-aport').value=portOf(cfg.admin_addr);
+ $('c-aremote').checked=!['127.0.0.1','localhost','::1'].includes(hostOf(cfg.admin_addr));
+ $('c-days').value=cfg.history_days;$('c-idle').value=cfg.idle_minutes;$('idle-min').textContent=cfg.idle_minutes;
+ $('c-allow').value=cfg.allow_nets.join('\n');$('c-deny').value=cfg.deny_nets.join('\n');$('c-hidden').checked=cfg.show_hidden;$('c-tc').checked=!cfg.transcode_off;$('c-enc').value=cfg.transcode_encoder||'auto';$('c-maxh').value=String(cfg.transcode_max_height||1080);$('c-tcmax').value=cfg.transcode_max||3;$('c-ffpath').value=cfg.ffmpeg_path||'';$('c-hidelocked').checked=!!cfg.hide_locked;
+ $('p-user').value=cfg.admin_user;renderShares()}
+function accCell(s,i){const closed=s.users&&s.users.length>0||s._closed;
+ if(!users.length&&!closed)return `<span class="mut sm">Для всех без пароля</span><div class="hint">Создайте пользователя ниже, чтобы закрыть папку</div>`;
+ return `<div class="acc"><label><input type="radio" name="acc${i}" ${closed?'':'checked'} onchange="setOpen(${i},true)"> Для всех без пароля</label>
+ <label><input type="radio" name="acc${i}" ${closed?'checked':''} onchange="setOpen(${i},false)"> 🔒 Только по паролю:</label>
+ ${closed?`<div class="ul">${users.map(u=>`<label><input type="checkbox" ${(s.users||[]).some(x=>x.toLowerCase()===u.name.toLowerCase())?'checked':''} onchange="toggleU(${i},'${esc(u.name).replace(/'/g,"\\'")}',this.checked)"> ${esc(u.name)}</label>`).join('')||'<span class="mut sm">нет пользователей</span>'}</div>`:''}</div>`}
+function setOpen(i,open){shares[i]._closed=!open;if(open)shares[i].users=[];else if(!(shares[i].users||[]).length&&users.length===1)shares[i].users=[users[0].name];renderShares()}
+function toggleU(i,name,on){let l=(shares[i].users||[]).filter(x=>x.toLowerCase()!==name.toLowerCase());if(on)l.push(name);shares[i].users=l}
+function renderShares(){
+ $('t-sh').innerHTML=shares.length?shares.map((s,i)=>`<tr><td><input style="width:100%" value="${esc(s.name)}" oninput="shares[${i}].name=this.value"></td>
+  <td class="path"><div style="display:flex;gap:6px"><input style="flex:1;min-width:160px" value="${esc(s.path)}" oninput="shares[${i}].path=this.value"><button class="btn xs" onclick="pick(${i})">Обзор…</button></div></td>
+  <td>${accCell(s,i)}</td>
+  <td class="sm"><a href="http://${location.hostname}:${pubPort}/s/${encodeURIComponent(s.name)}/" target="_blank" rel="noopener">открыть</a></td>
+  <td><button class="btn xs dng" onclick="shares.splice(${i},1);renderShares()">Убрать</button></td></tr>`).join(''):'<tr><td colspan="5" class="empty">Папки не выбраны — добавьте хотя бы одну</td></tr>';
+ renderUsers()}
+function renderUsers(){const saved=(cfg&&cfg.shares)||[];
+ $('t-us').innerHTML=users.length?users.map(u=>{const sh=saved.filter(s=>(s.users||[]).some(x=>x.toLowerCase()===u.name.toLowerCase())).map(s=>s.name);
+  return `<tr><td><b>${esc(u.name)}</b></td><td class="sm">${esc(u.note||'')}</td><td class="sm">${sh.length?sh.map(esc).join(', '):'<span class="mut">нет</span>'}</td>
+  <td class="nw"><button class="btn xs" onclick="editUser('${esc(u.name).replace(/'/g,"\\'")}')">Изменить</button> <button class="btn xs dng" onclick="delUser('${esc(u.name).replace(/'/g,"\\'")}')">Удалить</button></td></tr>`}).join(''):'<tr><td colspan="4" class="empty">Пользователей нет — все папки открыты без пароля</td></tr>'}
+function editUser(n){const u=users.find(x=>x.name===n);$('u-name').value=u.name;$('u-note').value=u.note||'';$('u-pass').value='';$('u-pass').placeholder='оставьте пустым — не менять';$('u-save').textContent='Сохранить';$('u-pass').focus()}
+function resetUserForm(){$('u-name').value=$('u-pass').value=$('u-note').value='';$('u-pass').placeholder='не менее 4 символов';$('u-save').textContent='Добавить'}
+$('u-name').addEventListener('input',()=>{const ex=users.some(x=>x.name.toLowerCase()===$('u-name').value.trim().toLowerCase());$('u-save').textContent=ex?'Сохранить':'Добавить';$('u-pass').placeholder=ex?'оставьте пустым — не менять':'не менее 4 символов'});
+$('u-gen').onclick=()=>{const c='abcdefghjkmnpqrstuvwxyz23456789';let p='';const r=new Uint32Array(10);crypto.getRandomValues(r);r.forEach(x=>p+=c[x%c.length]);$('u-pass').value=p};
+$('u-save').onclick=async()=>{try{const r=await api('/api/users/set',{json:{name:$('u-name').value,password:$('u-pass').value,note:$('u-note').value}});
+ toast(r.ok+($('u-pass').value?'. Пароль: '+$('u-pass').value:''));resetUserForm();await reloadUsers()}catch(e){toast(e.message,1)}};
+async function delUser(n){if(!confirm('Удалить пользователя «'+n+'»? Он потеряет доступ к закрытым папкам.'))return;
+ try{const r=await api('/api/users/delete?name='+encodeURIComponent(n),{method:'POST'});toast(r.ok);await reloadUsers()}catch(e){toast(e.message,1)}}
+async function reloadUsers(){const d=await api('/api/config');users=d.config.users||[];
+ cfg.shares=d.config.shares;renderShares()}
+async function saveCfg(patch,okmsg){const c={...cfg,...patch};
+ try{const r=await api('/api/config',{json:c});toast(okmsg||r.ok);
+  const oldA=cfg.admin_addr;cfg=null;
+  if(c.admin_addr!==oldA){const p=portOf(c.admin_addr);if(p!==location.port){setTimeout(()=>location.href=location.protocol+'//'+location.hostname+':'+p+'/#set',1500);return}}
+  await loadCfg(true)}catch(e){toast(e.message,1)}}
+$('sh-save').onclick=()=>{for(const s of shares){if(s._closed&&!(s.users||[]).length)return toast('У закрытой папки «'+s.name+'» отметьте хотя бы одного пользователя',1)}
+ saveCfg({shares:shares.map(s=>({name:s.name.trim(),path:s.path.trim(),users:s._closed||(s.users||[]).length?s.users:[]})),hide_locked:$('c-hidelocked').checked},'Папки сохранены')};
+$('sh-add').onclick=()=>pick(-1);
+$('c-save').onclick=()=>{const lines=v=>v.split(/[\n,;]+/).map(s=>s.trim()).filter(Boolean);
+ const ah=$('c-aremote').checked?'':'127.0.0.1';
+ saveCfg({title:$('c-title').value.trim(),public_addr:hostOf(cfg.public_addr)+':'+$('c-port').value,admin_addr:ah+':'+$('c-aport').value,
+  history_days:+$('c-days').value,transcode_off:!$('c-tc').checked,transcode_encoder:$('c-enc').value,transcode_max_height:+$('c-maxh').value,transcode_max:+$('c-tcmax').value,ffmpeg_path:$('c-ffpath').value.trim(),idle_minutes:+$('c-idle').value,allow_nets:lines($('c-allow').value),deny_nets:lines($('c-deny').value),show_hidden:$('c-hidden').checked,shares:cfg.shares})};
+$('p-save').onclick=async()=>{const a=$('p-1').value,b=$('p-2').value;if(a!==b)return toast('Пароли не совпадают',1);
+ try{const r=await api('/api/password',{json:{user:$('p-user').value,password:a}});toast(r.ok);$('p-1').value=$('p-2').value='';setTimeout(()=>location.reload(),1200)}catch(e){toast(e.message,1)}};
+
+function tcInfo(t){if(!t)return;let s;
+ if(!t.detected)s='Проверка FFmpeg и кодировщиков…';
+ else if(!t.path)s='⚠ FFmpeg не найден — неподдерживаемые браузером видео воспроизводиться не будут. Положите ffmpeg.exe рядом с fileshare.exe или укажите путь.';
+ else if(!t.encoder)s='⚠ FFmpeg найден ('+esc(t.path)+'), но ни один кодировщик H.264 не работает.';
+ else s='✓ FFmpeg '+esc(t.version)+' · кодировщик: <b>'+esc(t.encoder_name||t.encoder)+'</b> · сейчас перекодируется: '+t.active+' из '+t.max+'<br><span class="mut">'+esc(t.path)+'</span>';
+ $('tc-info').innerHTML=s;if(!t.detected)setTimeout(async()=>{try{const d=await api('/api/config');tcInfo(d.transcode)}catch(e){}},2500)}
+
+// --- HTTPS ---
+let hsTimer=null;
+async function loadHttps(fill){try{const d=await api('/api/https');const h=d.https,st=d.status;
+ if(fill){$('hs-on').checked=h.enabled;$('hs-domain').value=h.domain||'';$('hs-email').value=h.email||'';$('hs-port').value=h.https_port;$('hs-hport').value=h.http_port}
+ document.querySelectorAll('.hs-p').forEach(e=>e.textContent=h.https_port);document.querySelectorAll('.hs-hp').forEach(e=>e.textContent=h.http_port);document.querySelectorAll('.hs-pub').forEach(e=>e.textContent=d.public_port);
+ let b='';const c=st.cert;
+ if(!st.caddy_path)b='<span class="badge b-bad">caddy.exe не найден</span> <span class="sm mut">переустановите FileShare Web</span>';
+ else if(st.state==='off')b='<span class="badge b-mut">выключен</span> <span class="sm mut">Caddy '+esc(st.caddy_version||'')+'</span>';
+ else if(st.state==='running')b='<span class="badge b-ok">Caddy работает</span> <span class="sm mut">с '+fmtDT(st.since)+' · '+esc(st.caddy_version||'')+'</span>';
+ else b='<span class="badge b-bad">ошибка</span> <span class="sm">'+esc(st.error)+'</span><div class="hint">Caddy будет перезапускаться автоматически. Подробности — в журнале ниже.</div>';
+ if(h.enabled&&st.caddy_path){const u='https://'+h.domain+(h.https_port!=443?':'+h.https_port:'')+'/';
+  if(c)b+='<div style="margin-top:8px">🔒 Сертификат: <b>'+esc(c.issuer)+'</b>, действует до '+fmtDT(c.not_after)+' ('+c.days_left+' дн., продлевается автоматически) · <a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(u)+'</a></div>';
+  else if(st.state==='running')b+='<div style="margin-top:8px" class="sm">⏳ Сертификат ещё не получен — Caddy обращается к Let\'s Encrypt. Если это длится дольше пары минут, проверьте DNS и проброс портов (журнал ниже).</div>'}
+ $('hs-state').innerHTML=b;
+ const lv={error:'b-bad',warn:'b-warn',fatal:'b-bad',info:'b-mut'};
+ $('hs-log').innerHTML=(st.log||[]).map(l=>`<div style="padding:3px 0;border-bottom:1px solid var(--line)"><span class="mut nw">${l.t&&l.t>'1971'?fmtDT(l.t):''}</span> <span class="badge ${lv[l.level]||'b-mut'}">${esc(l.level)}</span> <span class="path">${esc(l.msg)}</span></div>`).join('')||'<span class="mut">пусто</span>';
+ clearTimeout(hsTimer);if(tab==='set'&&h.enabled&&(!c||st.state!=='running'))hsTimer=setTimeout(()=>loadHttps(false),4000)
+}catch(e){$('hs-state').innerHTML='<span class="mut">'+esc(e.message)+'</span>'}}
+$('hs-refresh').onclick=()=>loadHttps(false);
+$('hs-save').onclick=async()=>{const b=$('hs-save');b.disabled=true;
+ try{const r=await api('/api/https',{json:{enabled:$('hs-on').checked,domain:$('hs-domain').value.trim(),email:$('hs-email').value.trim(),https_port:+$('hs-port').value,http_port:+$('hs-hport').value}});toast(r.ok)}catch(e){toast(e.message,1)}
+ b.disabled=false;cfg=null;loadHttps(true)};
+// --- выбор папки на сервере ---
+let pkIdx=-1,pkPath='';
+async function pick(i){pkIdx=i;$('picker').classList.add('on');await pkGo(i>=0?shares[i].path:'')}
+async function pkGo(p){try{const d=await api('/api/browse?path='+encodeURIComponent(p));pkPath=d.path;
+ $('pk-cur').textContent=d.path||'Этот компьютер';$('pk-ok').disabled=!d.path;
+ $('pk-list').innerHTML=(d.path?`<li data-p="${esc(d.parent)}">↰ ..</li>`:'')+d.dirs.map(x=>`<li data-p="${esc(x.path)}">📁 ${esc(x.name)}</li>`).join('')+(d.dirs.length?'':'<li class="mut" style="cursor:default">нет вложенных папок</li>');
+ }catch(e){toast(e.message,1);if(p)pkGo('')}}
+$('pk-list').onclick=e=>{const li=e.target.closest('li[data-p]');if(li)pkGo(li.dataset.p)};
+$('pk-cancel').onclick=()=>$('picker').classList.remove('on');
+$('pk-ok').onclick=()=>{if(!pkPath)return;let name=pkPath.replace(/[\\/]+$/,'').split(/[\\/]/).pop().replace(/[:\/\\?#%*"<>|]/g,'')||'Диск';
+ if(pkIdx>=0)shares[pkIdx].path=pkPath;else{let n=name,k=2;while(shares.some(s=>s.name.toLowerCase()===n.toLowerCase()))n=name+'_'+k++;shares.push({name:n,path:pkPath})}
+ $('picker').classList.remove('on');renderShares();toast('Не забудьте нажать «Сохранить»')};
+
+const fromHash=()=>{const h=location.hash.slice(1);show(['mon','ses','log','sta','sh','set'].includes(h)?h:'mon')};
+window.addEventListener('hashchange',()=>{if(location.hash.slice(1)!==tab)fromHash()});
+loadCfg().finally(fromHash);
+</script>
+</body>
+</html>

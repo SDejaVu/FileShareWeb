@@ -1,0 +1,9 @@
+﻿ffmpeg.exe — FFmpeg 9.0.2 (https://ffmpeg.org), статическая сборка для Windows x64
+из пакета imageio-ffmpeg 0.8.1 (https://github.com/imageio/imageio-ffmpeg).
+
+FFmpeg собран с --enable-gpl --enable-version3 (libx264, libx265 и др.) и распространяется
+на условиях GNU General Public License версии 3: https://www.gnu.org/licenses/gpl-3.0.html
+Исходный код FFmpeg: https://ffmpeg.org/download.html
+
+FileShare Web вызывает ffmpeg.exe как отдельную программу. ffmpeg.exe можно заменить
+любой другой сборкой FFmpeg с поддержкой libx264 (или указать путь в настройках панели).

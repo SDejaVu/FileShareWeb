@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>Плеер — {{.Title}}</title>
+<style>
+:root{--bg:#0e1013;--panel:#171a1f;--fg:#e8eaee;--muted:#8d95a3;--line:#262b33;--acc:#5b9cff;--hov:#1e232a;--cur:#1d2a40}
+*{box-sizing:border-box}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 "Segoe UI",system-ui,sans-serif;display:flex;flex-direction:column}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+header a{color:var(--acc);text-decoration:none}.home{color:var(--fg)!important;font-weight:600}
+.crumbs{display:flex;gap:4px;flex-wrap:wrap;color:var(--muted)}
+.wrap{flex:1;display:grid;grid-template-columns:1fr 360px;min-height:0}
+.stage{display:flex;flex-direction:column;min-width:0;min-height:0}
+.screen{position:relative;background:#000;flex:1;min-height:240px;display:flex}
+video{width:100%;height:100%;max-height:calc(100vh - 150px);background:#000;outline:none}
+.audio-art{position:absolute;inset:0 0 70px 0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none;color:var(--muted);text-align:center;padding:20px}
+.audio .audio-art{display:flex}.audio-art b{color:var(--fg);font-size:18px;font-weight:500;word-break:break-word}
+.over{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;gap:12px;background:rgba(0,0,0,.65);text-align:center;padding:20px}
+.over.on{display:flex}
+.big{width:84px;height:84px;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:34px;cursor:pointer;padding-left:6px}
+.bar{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line);flex-wrap:wrap}
+.now{flex:1;min-width:180px;font-weight:500;word-break:break-word}.now small{display:block;color:var(--muted);font-weight:400}
+button.b,a.b{background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:7px;padding:6px 11px;font:inherit;cursor:pointer;text-decoration:none;white-space:nowrap}
+button.b:hover,a.b:hover{border-color:var(--acc)}
+label.t{display:flex;align-items:center;gap:6px;color:var(--muted);white-space:nowrap;cursor:pointer}
+aside{border-left:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;min-height:0}
+aside h3{margin:0;padding:12px 14px;font-size:13px;font-weight:600;border-bottom:1px solid var(--line);display:flex;justify-content:space-between}
+aside h3 span{color:var(--muted);font-weight:400}
+ol{list-style:none;margin:0;padding:4px 0;overflow:auto;flex:1}
+li{display:flex;gap:10px;padding:8px 14px;cursor:pointer;align-items:flex-start}
+li:hover{background:var(--hov)}li.cur{background:var(--cur)}
+li .n{color:var(--muted);min-width:24px;text-align:right;font-variant-numeric:tabular-nums}
+li.cur .n{color:var(--acc)}li .nm{flex:1;word-break:break-word}li .sz{color:var(--muted);font-size:12px;white-space:nowrap}
+li.done .nm{color:var(--muted)}li.done .n::after{content:" ✓";color:#4ade80}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;background:#fff;color:#111;padding:9px 14px;border-radius:8px;display:none;gap:10px;align-items:center;z-index:5}
+.toast.on{display:flex}.toast button{border:0;background:none;color:#2563eb;font:inherit;cursor:pointer;font-weight:600}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.screen:fullscreen video{max-height:none}
+.cbar{position:absolute;left:0;right:0;bottom:0;display:none;align-items:center;gap:10px;padding:22px 14px 10px;background:linear-gradient(transparent,rgba(0,0,0,.8));transition:opacity .25s}
+.stream .cbar{display:flex}.stream.idle .cbar{opacity:0}.stream.idle{cursor:none}
+.cbar button{background:none;border:0;color:#fff;font-size:17px;cursor:pointer;padding:4px 6px;min-width:32px}
+.cbar .tm{color:#ddd;font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.cbar input[type=range]{accent-color:var(--acc);cursor:pointer}
+#cb-seek{flex:1;min-width:80px}#cb-vol{width:80px}
+.tag{display:inline-block;padding:0 7px;border-radius:99px;font-size:11px;background:#2a1c40;color:#c4a5ff;margin-left:6px;vertical-align:1px}
+.spin{position:absolute;inset:0;display:none;align-items:center;justify-content:center;pointer-events:none}
+.spin.on{display:flex}.spin i{width:46px;height:46px;border:4px solid rgba(255,255,255,.2);border-top-color:#fff;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (max-width:600px){#cb-vol{display:none}}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}aside{border-left:0;border-top:1px solid var(--line);max-height:45vh}video{max-height:60vh}}
+</style></head><body>
+<header><a class="home" href="/">{{.Title}}</a><div class="crumbs">{{range .Crumbs}}<span>/</span><a href="{{.URL}}">{{.Name}}</a>{{end}}</div></header>
+{{if .Empty}}<div class="empty">В этой папке нет файлов, которые можно воспроизвести в браузере.<br><br><a href="{{.Folder}}" style="color:var(--acc)">Вернуться к папке</a></div>{{else}}
+<div class="wrap">
+ <div class="stage">
+  <div class="screen" id="screen">
+   <video id="v" controls playsinline preload="metadata"></video>
+   <div class="audio-art"><svg width="72" height="72" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3v10.55A4 4 0 1014 17V7h4V3h-6z"/></svg><b id="art-name"></b></div>
+   <div class="spin" id="spin"><i></i></div>
+   <div class="cbar" id="cbar"><button id="cb-play" title="Пауза (пробел)">❚❚</button><span class="tm" id="cb-t">0:00</span>
+    <input type="range" id="cb-seek" min="0" max="1000" step="1" value="0"><span class="tm" id="cb-d">0:00</span>
+    <button id="cb-mute" title="Звук">🔊</button><input type="range" id="cb-vol" min="0" max="1" step="0.05" value="1"><button id="cb-fs" title="Во весь экран (F)">⛶</button></div>
+   <div class="over" id="start"><button class="big" id="startBtn" title="Воспроизвести">▶</button><div>Нажмите, чтобы начать воспроизведение</div></div>
+   <div class="over" id="err"><div id="errText"></div><div style="display:flex;gap:8px"><a class="b" id="errDl" href="#">Скачать файл</a><button class="b" id="errSkip">Следующий</button></div></div>
+  </div>
+  <div class="bar">
+   <button class="b" id="prev" title="Предыдущий (P)">⏮</button>
+   <button class="b" id="next" title="Следующий (N)">⏭</button>
+   <div class="now"><span id="nowName"></span><small id="nowInfo"></small></div>
+   <label class="t"><input type="checkbox" id="auto" checked> дальше автоматически</label>
+   <label class="t"><input type="checkbox" id="loop"> по кругу</label>
+   <a class="b" id="dl" href="#" download>Скачать</a>
+  </div>
+ </div>
+ <aside><h3>Список воспроизведения <span id="cnt"></span></h3><ol id="list"></ol></aside>
+</div>
+<div class="toast" id="toast"><span id="toastText"></span><button id="toastBtn"></button></div>
+<script>
+const D={{.Data}};
+const $=id=>document.getElementById(id),v=$('v'),items=D.items;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,x){try{localStorage.setItem(k,JSON.stringify(x))}catch(e){}}};
+const prefs=store.get('fsw-prefs')||{};$('auto').checked=prefs.auto!==false;$('loop').checked=!!prefs.loop;
+['auto','loop'].forEach(id=>$(id).onchange=()=>{prefs[id]=$(id).checked;store.set('fsw-prefs',prefs)});
+const done=store.get('fsw-done')||{};
+const fmt=s=>{s=Math.floor(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(x).padStart(2,'0')};
+let cur=-1,errTimer=null,saveT=0,progT=0,mode='direct',level=0,offset=0,dur=0,probe=null,seq=0,dragging=false,pendingSeek=0;
+const HEVC=['video/mp4; codecs="hvc1.1.6.L120.90"','video/mp4; codecs="hev1.1.6.L120.90"'].some(t=>{try{return !!(window.MediaSource&&MediaSource.isTypeSupported(t))}catch(e){return false}});
+const OKA=['aac','mp3','opus','vorbis','flac'];
+const pos=()=>{const p=mode==='stream'?offset+(v.currentTime||0):(v.currentTime||0);return dur&&p>dur?dur:p};
+const total=()=>mode==='stream'?dur:(isFinite(v.duration)&&v.duration>0?v.duration:dur);
+$('cnt').textContent=items.length;
+$('list').innerHTML=items.map((it,i)=>`<li data-i="${i}"${done[it.url]?' class="done"':''}><span class="n">${i+1}</span><span class="nm">${it.kind==='audio'?'♪ ':''}${esc(it.name)}</span><span class="sz">${esc(it.size)}</span></li>`).join('');
+$('list').onclick=e=>{const li=e.target.closest('li');if(li)load(+li.dataset.i,true)};
+function toast(t,btn,fn){$('toastText').textContent=t;$('toastBtn').textContent=btn||'';$('toastBtn').style.display=btn?'':'none';$('toastBtn').onclick=()=>{fn&&fn();$('toast').classList.remove('on')};
+ $('toast').classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>$('toast').classList.remove('on'),6000)}
+const codecName=c=>({hevc:'H.265',h264:'H.264',mpeg4:'MPEG-4',mjpeg:'MJPEG',pcm_alaw:'G.711',pcm_mulaw:'G.711',ac3:'AC3',eac3:'E-AC3',dts:'DTS'}[c]||String(c||'').toUpperCase());
+function setInfo(){const it=items[cur];let s=(cur+1)+' из '+items.length+' · '+it.size;
+ if(probe&&probe.vcodec)s+=' · '+codecName(probe.vcodec)+(probe.width?' '+probe.width+'×'+probe.height:'');
+ $('nowInfo').innerHTML=esc(s)+(mode==='stream'?`<span class="tag" title="${esc(probe&&probe.reason||'')}">${level>=2?'перекодируется в H.264':'звук перекодируется'}</span>`:'')}
+function setMode(m){mode=m;$('screen').classList.toggle('stream',m==='stream');v.controls=m!=='stream'}
+function streamSrc(t){return items[cur].url+'?play=1&tc='+(level>=2?2:1)+'&t='+t.toFixed(1)}
+async function load(i,play){
+ if(i<0||i>=items.length)return;cur=i;const it=items[i];const my=++seq;
+ clearTimeout(errTimer);$('err').classList.remove('on');
+ v.removeAttribute('src');v.load();
+ [...v.querySelectorAll('track')].forEach(t=>t.remove());
+ (it.subs||[]).forEach((s,k)=>{const t=document.createElement('track');t.kind='subtitles';t.label=s.label;t.src=s.url;t.srclang='ru';if(k===0)t.default=true;t.addEventListener('load',shiftCues);v.appendChild(t)});
+ $('screen').classList.toggle('audio',it.kind==='audio');$('art-name').textContent=it.name;
+ $('nowName').textContent=it.name;$('dl').href=it.url;document.title=it.name+' — плеер';
+ document.querySelectorAll('#list li').forEach(li=>li.classList.toggle('cur',+li.dataset.i===i));
+ const li=document.querySelector('#list li.cur');li&&li.scrollIntoView({block:'nearest'});
+ history.replaceState(null,'',it.play);
+ if('mediaSession' in navigator){navigator.mediaSession.metadata=new MediaMetadata({title:it.name,album:document.querySelector('.crumbs a:last-child')?.textContent||''})}
+ level=0;offset=0;dur=0;probe=null;let want='direct';
+ if(D.tc){$('spin').classList.add('on');
+  try{const d=await (await fetch(it.url+'?probe=1')).json();if(my!==seq)return;probe=d.probe;dur=probe.duration||0;
+   if(d.transcode&&probe.mode!=='direct'){want='stream';level=probe.mode==='transcode'?2:1;
+    if(level===2&&probe.vcodec==='hevc'&&HEVC&&(!probe.acodec||OKA.includes(probe.acodec))){want='direct';level=0}}}catch(e){}
+  if(my!==seq)return;$('spin').classList.remove('on')}
+ const saved=store.get('fsw-pos:'+it.url)||0;
+ start(want,(saved>15&&(!dur||saved<dur-20))?saved:0,play,true);
+}
+function start(want,at,play,announce){
+ setMode(want);
+ if(want==='stream'){offset=at;v.src=streamSrc(at);shiftCues()}
+ else{pendingSeek=at;v.src=items[cur].url+'?play=1'}
+ if(announce&&at>0)toast('Продолжено с '+fmt(at),'С начала',()=>seekTo(0));
+ setInfo();updBar();if(play)tryPlay();
+}
+v.addEventListener('loadedmetadata',()=>{if(mode==='direct'&&pendingSeek){v.currentTime=pendingSeek;pendingSeek=0}});
+function seekTo(x){const t=total();x=Math.max(0,t?Math.min(x,t-1):x);
+ if(mode==='stream'){offset=x;$('spin').classList.add('on');v.src=streamSrc(x);shiftCues();updBar();tryPlay()}else v.currentTime=x}
+function shiftCues(){const o=mode==='stream'?offset:0;[...v.textTracks].forEach(tt=>{if(!tt.cues)return;[...tt.cues].forEach(c=>{if(c._s===undefined){c._s=c.startTime;c._e=c.endTime}try{c.startTime=Math.max(0,c._s-o);c.endTime=Math.max(0,c._e-o)}catch(e){}})})}
+function tryPlay(){const p=v.play();if(p)p.then(()=>$('start').classList.remove('on')).catch(e=>{if(e.name==='NotAllowedError')$('start').classList.add('on')})}
+$('startBtn').onclick=()=>{$('start').classList.remove('on');tryPlay()};
+function next(auto){if(cur+1<items.length)load(cur+1,true);else if($('loop').checked)load(0,true);else if(!auto)toast('Это последний файл в папке')}
+function prev(){if(pos()>5){seekTo(0);return}if(cur>0)load(cur-1,true)}
+$('next').onclick=()=>next(false);$('prev').onclick=prev;
+function report(p){fetch(items[cur].url+'?progress='+p,{keepalive:true}).catch(()=>{})}
+v.addEventListener('ended',()=>{markDone();report(100);store.set('fsw-pos:'+items[cur].url,0);if($('auto').checked)next(true)});
+v.addEventListener('timeupdate',()=>{updBar();const now=Date.now(),p=pos(),t=total();
+ if(now-saveT>4000&&p>0){saveT=now;store.set('fsw-pos:'+items[cur].url,Math.floor(p));if(t&&p/t>0.95)markDone()}
+ if(now-progT>15000&&t){progT=now;report(Math.round(p/t*100))}});
+v.addEventListener('playing',()=>{$('start').classList.remove('on');$('spin').classList.remove('on');$('cb-play').textContent='❚❚'});
+v.addEventListener('waiting',()=>{if(mode==='stream')$('spin').classList.add('on')});
+v.addEventListener('pause',()=>{$('cb-play').textContent='▶';$('screen').classList.remove('idle')});
+function markDone(){const u=items[cur].url;if(done[u])return;done[u]=1;store.set('fsw-done',done);document.querySelector('#list li[data-i="'+cur+'"]')?.classList.add('done')}
+v.addEventListener('error',()=>{if(!v.getAttribute('src'))return;const it=items[cur];$('spin').classList.remove('on');
+ if(D.tc&&level<2){const at=pos();level=(mode==='direct'&&probe&&probe.mode!=='transcode'&&level===0)?1:2;
+  toast(level>=2?'Браузер не поддерживает этот формат — включено перекодирование на сервере':'Включено преобразование звука на сервере');start('stream',at,true,false);return}
+ $('errText').innerHTML=(mode==='stream'?'Не удалось воспроизвести «'+esc(it.name)+'» даже с перекодированием.<br><span style="color:var(--muted)">Файл повреждён или сервер занят (достигнут предел одновременных перекодирований).':'Браузер не может воспроизвести «'+esc(it.name)+'».<br><span style="color:var(--muted)">Формат или кодек не поддерживается, а перекодирование на сервере выключено или FFmpeg не найден.')+($('auto').checked&&cur+1<items.length?' Следующий файл — через 5 с.':'')+'</span>';
+ $('errDl').href=it.url;$('err').classList.add('on');if($('auto').checked&&cur+1<items.length)errTimer=setTimeout(()=>next(true),5000)});
+$('errSkip').onclick=()=>next(false);
+// --- своя панель управления (потоковый режим) ---
+function updBar(){const t=total(),p=pos();if(!dragging)$('cb-seek').value=t?Math.round(p/t*1000):0;$('cb-t').textContent=fmt(dragging?$('cb-seek').value/1000*t:p);$('cb-d').textContent=t?fmt(t):'--:--';$('cb-seek').disabled=!t}
+$('cb-seek').addEventListener('input',()=>{dragging=true;updBar()});
+$('cb-seek').addEventListener('change',()=>{dragging=false;seekTo($('cb-seek').value/1000*total())});
+$('cb-play').onclick=()=>v.paused?tryPlay():v.pause();
+v.addEventListener('click',()=>{if(mode==='stream')v.paused?tryPlay():v.pause()});
+v.addEventListener('dblclick',()=>{if(mode==='stream')toggleFS()});
+const vol=prefs.vol??1;v.volume=vol;$('cb-vol').value=vol;
+$('cb-vol').oninput=()=>{v.volume=+$('cb-vol').value;v.muted=false};
+$('cb-mute').onclick=()=>{v.muted=!v.muted};
+v.addEventListener('volumechange',()=>{$('cb-mute').textContent=v.muted||v.volume===0?'🔇':'🔊';$('cb-vol').value=v.muted?0:v.volume;prefs.vol=v.volume;store.set('fsw-prefs',prefs)});
+function toggleFS(){document.fullscreenElement?document.exitFullscreen():$('screen').requestFullscreen().catch(()=>v.requestFullscreen())}
+$('cb-fs').onclick=toggleFS;
+let idleT;$('screen').addEventListener('mousemove',()=>{$('screen').classList.remove('idle');clearTimeout(idleT);idleT=setTimeout(()=>{if(!v.paused)$('screen').classList.add('idle')},2500)});
+if('mediaSession' in navigator){navigator.mediaSession.setActionHandler('nexttrack',()=>next(false));navigator.mediaSession.setActionHandler('previoustrack',prev)}
+document.addEventListener('keydown',e=>{if(e.target.matches('input:not([type=range]),select,textarea')||e.ctrlKey||e.altKey||e.metaKey)return;const k=e.key.toLowerCase();const own=mode==='stream'||e.target!==v;
+ if(k===' '&&own){e.preventDefault();v.paused?tryPlay():v.pause()}
+ else if(k==='n'||k==='т'){next(false)}else if(k==='p'||k==='з'){prev()}
+ else if(k==='f'||k==='а'){toggleFS()}
+ else if(own&&k==='arrowright'){e.preventDefault();seekTo(pos()+10)}else if(own&&k==='arrowleft'){e.preventDefault();seekTo(pos()-10)}});
+load(D.cur,true);
+</script>{{end}}
+</body></html>
